@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
+<properties>
+    <comment>Finger</comment>
+
+    <entry key="URL_MLITE">http://192.168.0.52</entry>
+    <entry key="URL_TOKEN">asuKabeh1#</entry>
+
+</properties>
