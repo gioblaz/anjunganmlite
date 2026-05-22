@@ -300,6 +300,15 @@ private final fungsi fun = new fungsi();
     }//GEN-LAST:event_formWindowStateChanged
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+        if (fun.isDev() == false) {
+            fun.closeApp("After");
+        }
+        
+        Platform.runLater(() -> {
+            engine.load(null);  // Mengosongkan halaman web
+            jfxPanel.setScene(null);  // Hapus scene dari JFXPanel
+        });
+        
         this.dispose();
         remove(this);
     }//GEN-LAST:event_jButton2ActionPerformed

@@ -1,9 +1,16 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
 <properties>
-    <comment>Finger</comment>
-
-    <entry key="URL_MLITE">http://192.168.0.52</entry>
-    <entry key="URL_TOKEN">asuKabeh1#</entry>
-
+<comment>Settings App</comment>
+<entry key="PRINTER_PAPER">82(80) x 3276 mm</entry>
+<entry key="PRINTER_HEADER">false</entry>
+<entry key="URL_MLITE">http://7.7.7.100</entry>
+<entry key="PRINTER_LAYOUT">Potret</entry>
+<entry key="URL_TOKEN">fc4eba4aa3ea79a7bba3070cba848696</entry>
+<entry key="PRINTER_ZOOM">1.0</entry>
+<entry key="PRINTER_MARGIN">Tanpa Margin (0)</entry>
+<entry key="PRINTER_WIDTH"></entry>
+<entry key="APP_AFTER">C:\frista\frista.exe</entry>
+<entry key="PRINTER_NAME">POS-80C</entry>
+<entry key="PRINTER_BG">true</entry>
 </properties>

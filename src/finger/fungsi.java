@@ -10,10 +10,14 @@ import java.awt.Robot;
 import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.File;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -42,28 +46,29 @@ import org.springframework.web.client.RestTemplate;
  * @author adlyhidayat
  */
 public class fungsi {
-    
-//private PreparedStatement ps;
-//private ResultSet rs;
-//private ResultSetMetaData rsmd;
-private String url="",urlB="",app="",no_peserta="";
-private SSLContext sslContext;
-private SSLSocketFactory sslFactory;
-private Scheme scheme;
-private HttpComponentsClientHttpRequestFactory factory;
-private static final Properties prop = new Properties();  
-private final api hi = new api();
 
-    public fungsi(){
-        
+    // private PreparedStatement ps;
+    // private ResultSet rs;
+    // private ResultSetMetaData rsmd;
+    private String url = "", urlB = "", app = "", no_peserta = "";
+    private SSLContext sslContext;
+    private SSLSocketFactory sslFactory;
+    private Scheme scheme;
+    private HttpComponentsClientHttpRequestFactory factory;
+    private static final Properties prop = new Properties();
+    private final api hi = new api();
+
+    public fungsi() {
+
     }
-    public void callBrowser() throws NoSuchAlgorithmException, KeyManagementException, IOException, AWTException{
+
+    public void callBrowser() throws NoSuchAlgorithmException, KeyManagementException, IOException, AWTException {
         String sep = hi.checkSepPasien(no_peserta);
         if (sep.equals("empty")) {
             JOptionPane.showMessageDialog(null, "SEP Belum Diterbitkan !!!");
         }
         if (!sep.equals("empty")) {
-            url = urlB()+"/anjungan/sep/cetaksep/"+sep;
+            url = urlB() + "/anjungan/sep/cetaksep/" + sep;
             app = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe --incognito";
             Runtime roll = Runtime.getRuntime();
             try {
@@ -76,50 +81,82 @@ private final api hi = new api();
                 autoRobot(url);
                 robot.keyPress(KeyEvent.VK_ENTER);
                 robot.keyRelease(KeyEvent.VK_ENTER);
-                Thread.sleep(10000);
-                closeApp("chrome");
             } catch (AWTException | InterruptedException ex) {
                 Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
             }
         }
     }
-    
-    public void getRobot(String no_peserta) throws AWTException, InterruptedException, NoSuchAlgorithmException, IOException, KeyManagementException{
+
+    public String appPath() throws FileNotFoundException, IOException {
+        prop.loadFromXML(new FileInputStream("setting/config.xml"));
+        app = prop.getProperty("APP_AFTER",
+                "C:\\Program Files (x86)\\BPJS Kesehatan\\Aplikasi Sidik Jari BPJS Kesehatan\\After.exe");
+        return app;
+    }
+
+    public void getRobot(String no_peserta)
+            throws AWTException, InterruptedException, NoSuchAlgorithmException, IOException, KeyManagementException {
         String[] finger = hi.checkFingerUser();
-        app = "C:\\Program Files (x86)\\BPJS Kesehatan\\Aplikasi Sidik Jari BPJS Kesehatan\\After.exe";
+        app = appPath();
+        String processName = new File(app).getName();
         Runtime roll = Runtime.getRuntime();
         try {
             roll.exec(app);
         } catch (IOException ex) {
             Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
         }
+
+        // Tunggu maksimal 10 detik sampai proses muncul di task manager
+        int limit = 0;
+        while (!isProcessRunning(processName) && limit < 10) {
+            Thread.sleep(1000);
+            limit++;
+        }
+        // Tambahan 5 detik untuk memastikan UI benar-benar siap
+        Thread.sleep(5000);
+
         Robot robot = new Robot();
+
+        // Jamin fokus menggunakan Alt + Tab
+        robot.keyPress(KeyEvent.VK_ALT);
+        robot.keyPress(KeyEvent.VK_TAB);
+        robot.keyRelease(KeyEvent.VK_TAB);
+        robot.keyRelease(KeyEvent.VK_ALT);
+        Thread.sleep(1000);
+
+        robot.mouseMove(700, 700); // Ganti koordinat ini sesuai dengan posisi jendela
+
+        // Klik kiri untuk memberikan fokus
+        robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
+        robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
         autoRobot(finger[0]);
         robot.keyPress(KeyEvent.VK_TAB);
         robot.keyRelease(KeyEvent.VK_TAB);
-        Thread.sleep(1000);
+        Thread.sleep(2000);
         autoRobot(finger[1]);
         robot.keyPress(KeyEvent.VK_TAB);
         robot.keyRelease(KeyEvent.VK_TAB);
-        robot.keyPress(KeyEvent.VK_ENTER);
-        robot.keyRelease(KeyEvent.VK_ENTER);
-        Thread.sleep(1000);
+        robot.keyPress(KeyEvent.VK_SPACE);
+        robot.keyRelease(KeyEvent.VK_SPACE);
+        Thread.sleep(2000);
+        robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
+        robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
         autoRobot(no_peserta);
     }
-    
-    public String urlB() throws FileNotFoundException, IOException{
+
+    public String urlB() throws FileNotFoundException, IOException {
         prop.loadFromXML(new FileInputStream("setting/config.xml"));
         urlB = prop.getProperty("URL_MLITE");
         return urlB;
     }
-    
-    public String token() throws FileNotFoundException, IOException{
+
+    public String token() throws FileNotFoundException, IOException {
         prop.loadFromXML(new FileInputStream("setting/config.xml"));
         urlB = prop.getProperty("URL_TOKEN");
         return urlB;
     }
 
-    public String tanggalHariIni(String formatTgl,String param){
+    public String tanggalHariIni(String formatTgl, String param) {
         String date = "";
         LocalDate dateObj = LocalDate.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(formatTgl);
@@ -130,77 +167,98 @@ private final api hi = new api();
         }
         return date;
     }
-    
-    public void closeApp(String app){
+
+    public void closeApp(String app) {
         Runtime rt = Runtime.getRuntime();
 
         try {
-            rt.exec("taskkill /F /IM "+app+".exe");
+            rt.exec("taskkill /F /IM " + app + ".exe");
         } catch (IOException ex) {
             Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
         }
     }
-    
-    public void setNoFung(String nopeserta){
+
+    public void setNoFung(String nopeserta) {
         no_peserta = nopeserta;
     }
-    
+
     public RestTemplate getRest() throws NoSuchAlgorithmException, KeyManagementException {
         sslContext = SSLContext.getInstance("SSL");
-        TrustManager[] trustManagers= {
-            new X509TrustManager() {
-                @Override
-                public X509Certificate[] getAcceptedIssuers() {return null;}
-                @Override
-                public void checkServerTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
-                @Override
-                public void checkClientTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
-            }
+        TrustManager[] trustManagers = {
+                new X509TrustManager() {
+                    @Override
+                    public X509Certificate[] getAcceptedIssuers() {
+                        return null;
+                    }
+
+                    @Override
+                    public void checkServerTrusted(X509Certificate[] arg0, String arg1) throws CertificateException {
+                    }
+
+                    @Override
+                    public void checkClientTrusted(X509Certificate[] arg0, String arg1) throws CertificateException {
+                    }
+                }
         };
-        sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
-        factory=new HttpComponentsClientHttpRequestFactory();
+        sslContext.init(null, trustManagers, new SecureRandom());
+        sslFactory = new SSLSocketFactory(sslContext, SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
+        scheme = new Scheme("https", 443, sslFactory);
+        factory = new HttpComponentsClientHttpRequestFactory();
         factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
         return new RestTemplate(factory);
     }
-    
-    public static Boolean isDev(){
+
+    public static Boolean isDev() {
         return false;
     }
-    
-    public static Boolean isDamanhuri(){
+
+    public static Boolean isDamanhuri() {
         return true;
     }
-    
-    public void autoRobot(String insert) throws AWTException, InterruptedException{
+
+    public void autoRobot(String insert) throws AWTException, InterruptedException {
         Robot robot = new Robot();
-        Thread.sleep(1000);
+        Thread.sleep(200);
         StringSelection stringSelectionuser = new StringSelection(insert);
         Clipboard clipboarduser = Toolkit.getDefaultToolkit().getSystemClipboard();
         clipboarduser.setContents(stringSelectionuser, stringSelectionuser);
-        Thread.sleep(1000);
+        Thread.sleep(200);
         robot.keyPress(KeyEvent.VK_CONTROL);
         robot.keyPress(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_CONTROL);
     }
-    
-    public void autoRobotTab(String insert) throws AWTException, InterruptedException{
+
+    public void autoRobotTab(String insert) throws AWTException, InterruptedException {
         Robot robot = new Robot();
-        Thread.sleep(1000);
+        Thread.sleep(200);
         StringSelection stringSelectionuser = new StringSelection(insert);
         Clipboard clipboarduser = Toolkit.getDefaultToolkit().getSystemClipboard();
         clipboarduser.setContents(stringSelectionuser, stringSelectionuser);
-        Thread.sleep(1000);
+        Thread.sleep(200);
         robot.keyPress(KeyEvent.VK_ALT);
         robot.keyPress(KeyEvent.VK_TAB);
         robot.keyRelease(KeyEvent.VK_TAB);
         robot.keyRelease(KeyEvent.VK_ALT);
-        Thread.sleep(1000);
+        Thread.sleep(200);
         robot.keyPress(KeyEvent.VK_CONTROL);
         robot.keyPress(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_CONTROL);
+    }
+
+    public boolean isProcessRunning(String processName) {
+        try {
+            Process p = Runtime.getRuntime().exec("tasklist /FI \"IMAGENAME eq " + processName + "\"");
+            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.contains(processName)) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+        }
+        return false;
     }
 }
