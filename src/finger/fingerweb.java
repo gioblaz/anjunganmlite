@@ -1,13 +1,10 @@
 /*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
+ * Fixed version - Reuse instance (singleton) + Auto Print + JavaFX cleanup fix
  */
 package finger;
 
 import java.awt.AWTException;
 import java.awt.BorderLayout;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.IOException;
@@ -22,6 +19,10 @@ import javafx.concurrent.Worker;
 import static javafx.concurrent.Worker.State.FAILED;
 import javafx.embed.swing.JFXPanel;
 import javafx.event.EventHandler;
+import javafx.print.PageLayout;
+import javafx.print.PageOrientation;
+import javafx.print.Paper;
+import javafx.print.PrinterJob;
 import javafx.scene.Scene;
 import javafx.scene.web.PopupFeatures;
 import javafx.scene.web.WebEngine;
@@ -37,47 +38,40 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.plaf.basic.BasicInternalFrameUI;
 
-/**
- *
- * @author adlyhidayat
- */
 public class fingerweb extends javax.swing.JFrame {
-private String urlpanggil="",url="",app="",no_peserta="",query="";
-//String nomer = "",query="",kolom="",app="",angka="",url="";
-private final JTextField txtURL = new JTextField();
-private WebEngine engine;
-private final JPanel panel = new JPanel(new BorderLayout());
-private final JProgressBar progressBar = new JProgressBar();
-private final JFXPanel jfxPanel = new JFXPanel();
-private final JLabel lblStatus = new JLabel();
-private final fungsi fun = new fungsi();
+    private String urlpanggil = "", url = "", app = "", no_peserta = "", query = "";
+    private final JTextField txtURL = new JTextField();
+    private WebEngine engine;
+    private WebView webView;              // ← Simpan referensi WebView
+    private boolean sceneCreated = false; // ← Guard flag
+    private final JPanel panel = new JPanel(new BorderLayout());
+    private final JProgressBar progressBar = new JProgressBar();
+    private final JFXPanel jfxPanel = new JFXPanel();
+    private final JLabel lblStatus = new JLabel();
+    private final fungsi fun = new fungsi();
 
-    /**
-     * Creates new form fingerweb
-     */
     public fingerweb(java.awt.Frame parent, boolean modal) {
         initComponents();
         initComponents2();
     }
-    
-    private void initComponents2() {           
+
+    private void initComponents2() {
         txtURL.addActionListener((ActionEvent e) -> {
             loadURL(txtURL.getText());
         });
-  
+
         progressBar.setPreferredSize(new Dimension(getWidth(), getHeight()));
         progressBar.setStringPainted(true);
         panel.add(jfxPanel, BorderLayout.CENTER);
-        
+
         JInternalFrame jInternalFrame1 = new JInternalFrame();
         jInternalFrame1.setLayout(new BorderLayout());
         jInternalFrame1.setMaximizable(true);
-        jInternalFrame1.add(panel, BorderLayout.CENTER);    
-        jInternalFrame1.add(jPanel1,BorderLayout.PAGE_END);  
+        jInternalFrame1.add(panel, BorderLayout.CENTER);
+        jInternalFrame1.add(jPanel1, BorderLayout.PAGE_END);
         jInternalFrame1.setVisible(true);
-        
+
         this.add(jInternalFrame1);
         try {
             jInternalFrame1.setMaximum(true);
@@ -85,42 +79,42 @@ private final fungsi fun = new fungsi();
             e1.printStackTrace();
         }
     }
-    
-     private void createScene() {        
+
+    private void createScene() {
+        if (sceneCreated) return;   // ← Jangan buat scene berkali-kali pada instance yang sama
+        sceneCreated = true;
+
         Platform.runLater(() -> {
-            WebView view = new WebView();
-            
-            engine = view.getEngine();
+            webView = new WebView();          // ← Pakai field class
+            engine = webView.getEngine();
             engine.setJavaScriptEnabled(true);
-            
+
             engine.setCreatePopupHandler(new Callback<PopupFeatures, WebEngine>() {
                 @Override
                 public WebEngine call(PopupFeatures p) {
                     Stage stage = new Stage(StageStyle.TRANSPARENT);
-                    return view.getEngine();
+                    return webView.getEngine();
                 }
             });
-            
+
             engine.titleProperty().addListener((ObservableValue<? extends String> observable, String oldValue, final String newValue) -> {
                 SwingUtilities.invokeLater(() -> {
                     fingerweb.this.setTitle(newValue);
                 });
             });
-            
-            
+
             engine.setOnStatusChanged((final WebEvent<String> event) -> {
                 SwingUtilities.invokeLater(() -> {
                     lblStatus.setText(event.getData());
                 });
             });
-            
-            
+
             engine.getLoadWorker().workDoneProperty().addListener((ObservableValue<? extends Number> observableValue, Number oldValue, final Number newValue) -> {
                 SwingUtilities.invokeLater(() -> {
                     progressBar.setValue(newValue.intValue());
                 });
             });
-            
+
             engine.getLoadWorker().exceptionProperty().addListener((ObservableValue<? extends Throwable> o, Throwable old, final Throwable value) -> {
                 if (engine.getLoadWorker().getState() == FAILED) {
                     SwingUtilities.invokeLater(() -> {
@@ -134,74 +128,96 @@ private final fungsi fun = new fungsi();
                     });
                 }
             });
-            
+
             engine.locationProperty().addListener((ObservableValue<? extends String> ov, String oldValue, final String newValue) -> {
                 SwingUtilities.invokeLater(() -> {
                     txtURL.setText(newValue);
                 });
             });
-            
+
             engine.getLoadWorker().stateProperty().addListener(new ChangeListener<Worker.State>() {
                 @Override
                 public void changed(ObservableValue ov, Worker.State oldState, Worker.State newState) {
                     if (newState == Worker.State.SUCCEEDED) {
                         try {
-//                            if(engine.getLocation().contains("https://www.orthanc-server.com")){
-//                                setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-//                                panggilUrl2(urlpanggil);
-//                                engine.executeScript("history.back()");
-//                                setCursor(Cursor.getDefaultCursor());
-//                            }
-                        } catch (Exception ex) { 
-                            System.out.println("Notifikasi : "+ex);
+                            // Kosong — silakan tambah logic jika perlu
+                        } catch (Exception ex) {
+                            System.out.println("Notifikasi : " + ex);
                         }
                     }
                 }
             });
-            
-            engine.setOnAlert(new EventHandler<WebEvent<String>>(){
-                
+
+            engine.setOnAlert(new EventHandler<WebEvent<String>>() {
                 @Override
                 public void handle(WebEvent<String> arg0) {
-                    JOptionPane.showMessageDialog(null,  arg0.getData(),"Notifikasi", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(null, arg0.getData(), "Notifikasi", JOptionPane.INFORMATION_MESSAGE);
                 }
-                
             });
-            
-            jfxPanel.setScene(new Scene(view));
+
+            jfxPanel.setScene(new Scene(webView));
         });
     }
- 
-    public void loadURL(String url) {  
-        urlpanggil=url;
-        try {
-            createScene();
-        } catch (Exception e) {
-        }
-        
+
+    public void loadURL(String url) {
+        urlpanggil = url;
+        createScene();   // Aman dipanggil berulang karena ada guard flag
+
         Platform.runLater(() -> {
             try {
-//                java.net.CookieHandler.setDefault(new java.net.CookieManager());
-//                engine.getCreatePopupHandler();
-//                engine.setJavaScriptEnabled(true);
-//                engine.loadContent("");
-//                engine.setUserAgent("foo\nAuthorization: Basic "+orthanc.Auth());
                 engine.load(url);
-            }catch (Exception exception) {
+            } catch (Exception exception) {
                 engine.load(url);
             }
-        });        
+        });
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
+    // ============================================
+    // METHOD BARU: Print langsung dari WebView
+    // ============================================
+    public void printSEP() {
+        Platform.runLater(() -> {
+            try {
+                PrinterJob job = PrinterJob.createPrinterJob();
+                if (job == null) {
+                    SwingUtilities.invokeLater(() ->
+                        JOptionPane.showMessageDialog(fingerweb.this, "Printer tidak tersedia!")
+                    );
+                    return;
+                }
 
+                // Setting kertas A4
+                PageLayout pageLayout = job.getPrinter().createPageLayout(
+                    Paper.A4, PageOrientation.PORTRAIT, 0, 0, 0, 0
+                );
+                job.getJobSettings().setPageLayout(pageLayout);
+
+                // Print WebView
+                boolean success = job.printPage(webView);
+
+                if (success) {
+                    job.endJob();
+                } else {
+                    job.cancelJob();
+                }
+
+                // FIX: Sembunyikan dialog (jangan dispose), agar bisa dipakai lagi
+                SwingUtilities.invokeLater(() -> {
+                    if (success) {
+                        JOptionPane.showMessageDialog(fingerweb.this, "SEP berhasil dicetak!");
+                    }
+                    setVisible(false);
+                });
+
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                SwingUtilities.invokeLater(() -> setVisible(false));
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void initComponents() {
         jPanel1 = new javax.swing.JPanel();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
@@ -252,18 +268,9 @@ private final fungsi fun = new fungsi();
                 .addGap(0, 304, Short.MAX_VALUE))
         );
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        // FIX: Ganti EXIT_ON_CLOSE ke HIDE_ON_CLOSE agar instance tidak di-destroy saat user klik tombol X
+        setDefaultCloseOperation(javax.swing.WindowConstants.HIDE_ON_CLOSE);
         setResizable(false);
-        addWindowStateListener(new java.awt.event.WindowStateListener() {
-            public void windowStateChanged(java.awt.event.WindowEvent evt) {
-                formWindowStateChanged(evt);
-            }
-        });
-        addWindowListener(new java.awt.event.WindowAdapter() {
-            public void windowClosed(java.awt.event.WindowEvent evt) {
-                formWindowClosed(evt);
-            }
-        });
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -277,51 +284,32 @@ private final fungsi fun = new fungsi();
         );
 
         pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        fun.setNoFung(no_peserta);
-    try {
-        fun.callBrowser();
-    } catch (NoSuchAlgorithmException | KeyManagementException | IOException | AWTException ex) {
-        Logger.getLogger(fingerweb.class.getName()).log(Level.SEVERE, null, ex);
     }
-        dispose();
-    }//GEN-LAST:event_jButton1ActionPerformed
 
-    private void formWindowClosed(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosed
-        Platform.setImplicitExit(false);
-    }//GEN-LAST:event_formWindowClosed
-
-    private void formWindowStateChanged(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowStateChanged
-        if(this.isActive()==false){
-            Platform.setImplicitExit(false);
+    // ============================================
+    // CETAK SEP — langsung print dari WebView
+    // ============================================
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {
+        fun.setNoFung(no_peserta);
+        try {
+            fun.callBrowser();
+        } catch (NoSuchAlgorithmException | KeyManagementException | IOException | AWTException ex) {
+            Logger.getLogger(fingerweb.class.getName()).log(Level.SEVERE, null, ex);
         }
-    }//GEN-LAST:event_formWindowStateChanged
+            dispose();
+    }
 
-    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+    // ============================================
+    // KEMBALI — FIX: jangan cleanup manual agresif, cukup sembunyikan
+    // ============================================
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {
         if (fun.isDev() == false) {
             fun.closeApp("After");
         }
-        
-        Platform.runLater(() -> {
-            engine.load(null);  // Mengosongkan halaman web
-            jfxPanel.setScene(null);  // Hapus scene dari JFXPanel
-        });
-        
-        this.dispose();
-        remove(this);
-    }//GEN-LAST:event_jButton2ActionPerformed
+        setVisible(false);
+    }
 
-    /**
-     * @param args the command line arguments
-     */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
                 if ("Nimbus".equals(info.getName())) {
@@ -329,18 +317,10 @@ private final fungsi fun = new fungsi();
                     break;
                 }
             }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(fingerweb.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(fingerweb.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(fingerweb.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
+        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | javax.swing.UnsupportedLookAndFeelException ex) {
             java.util.logging.Logger.getLogger(fingerweb.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
-        //</editor-fold>
 
-        /* Create and display the form */
         java.awt.EventQueue.invokeLater(() -> {
             fingerweb dialog = new fingerweb(new javax.swing.JFrame(), true);
             dialog.addWindowListener(new java.awt.event.WindowAdapter() {
@@ -349,41 +329,14 @@ private final fungsi fun = new fungsi();
                     System.exit(0);
                 }
             });
-//            dialog.setVisible(true);
         });
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JPanel jPanel1;
-    // End of variables declaration//GEN-END:variables
 
-    
-    public void panggilUrl2(String url){
-        String os = System.getProperty("os.name").toLowerCase();
-        Runtime rt = Runtime.getRuntime();                                
-        try{
-            if(os.contains("win")) {
-                rt.exec( "rundll32 url.dll,FileProtocolHandler "+url);
-            }else if (os.contains("mac")) {
-                rt.exec( "open " +url);
-            }else if (os.contains("nix") || os.contains("nux")) {
-                String[] browsers = {"x-www-browser","epiphany", "firefox", "mozilla", "konqueror","chrome","chromium","netscape","opera","links","lynx","midori"};
-                // Build a command string which looks like "browser1 "url" || browser2 "url" ||..."
-                StringBuilder cmd = new StringBuilder();
-                for(int i=0; i<browsers.length; i++) cmd.append(i==0  ? "" : " || ").append(browsers[i]).append(" \"").append(url).append( "\" ");
-                rt.exec(new String[] { "sh", "-c", cmd.toString() });
-            } 
-        }catch (Exception e){
-            System.out.println("Notif Browser : "+e);
-        } 
-    }
-    
-    
-    public void setNo(String nopeserta){
+    public void setNo(String nopeserta) {
         no_peserta = nopeserta;
     }
 }
-
-

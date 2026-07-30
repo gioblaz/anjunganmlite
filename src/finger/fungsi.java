@@ -66,22 +66,38 @@ public class fungsi {
         String sep = hi.checkSepPasien(no_peserta);
         if (sep.equals("empty")) {
             JOptionPane.showMessageDialog(null, "SEP Belum Diterbitkan !!!");
+            return; // tambahkan return agar tidak lanjut eksekusi
         }
-        if (!sep.equals("empty")) {
-            url = urlB() + "/anjungan/sep/cetaksep/" + sep;
-            app = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe --incognito";
-            Runtime roll = Runtime.getRuntime();
+
+        url = urlB() + "/anjungan/sep/cetaksep/" + sep;
+        app = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe " +
+              "--kiosk-printing \"" + url + "\"";
+
+        Runtime roll = Runtime.getRuntime();
+        Robot robot = new Robot();
+
+        // Loop untuk print 2 copy
+        int jumlahCopy = 2;
+        for (int i = 0; i < jumlahCopy; i++) {
             try {
+                // Buka Chrome dengan kiosk-printing
                 roll.exec(app);
-            } catch (IOException ex) {
-                Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
-            }
-            try {
-                Robot robot = new Robot();
-                autoRobot(url);
+
+                // Tunggu halaman load & print dialog proses
+                Thread.sleep(2000);
+
+                // Trigger Enter (jika diperlukan oleh aplikasi-mu)
                 robot.keyPress(KeyEvent.VK_ENTER);
                 robot.keyRelease(KeyEvent.VK_ENTER);
-            } catch (AWTException | InterruptedException ex) {
+
+                // Jika masih ada copy berikutnya, tunggu print job selesai
+                if (i < jumlahCopy - 1) {
+                    Thread.sleep(2000); // delay 5 detik antar print
+                }
+
+            } catch (IOException ex) {
+                Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
+            } catch (InterruptedException ex) {
                 Logger.getLogger(tampil.class.getName()).log(Level.SEVERE, null, ex);
             }
         }
@@ -90,7 +106,7 @@ public class fungsi {
     public String appPath() throws FileNotFoundException, IOException {
         prop.loadFromXML(new FileInputStream("setting/config.xml"));
         app = prop.getProperty("APP_AFTER",
-                "C:\\Program Files (x86)\\BPJS Kesehatan\\Aplikasi Sidik Jari BPJS Kesehatan\\After.exe");
+                "C:\\Face Recognition BPJS\\frista.v.3.0.1\\frista.exe");
         return app;
     }
 
